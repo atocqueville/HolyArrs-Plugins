@@ -1,12 +1,14 @@
 name: One-off seal
 on:
-  push:
-    branches: [tmp-seal]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
   seal:
     runs-on: ubuntu-latest
+    environment:
+      name: plugin-signing
+      deployment: false
     steps:
       - run: python3 -m pip install --disable-pip-version-check "pynacl==1.5.0"
       - env:
