@@ -5,10 +5,9 @@
 #   live.sh trust DIR STATE    the seeded signed lists must match the record in
 #                              STATE (.github/state/lists.json): same sha256, counters
 #                              never lower
-#   live.sh upload DIR         upload DIR: new version files and language
-#                              packs first (never overwritten), then
-#                              block-reasons.txt, blocklist.json,
-#                              languages.json, the plugin lists
+#   live.sh upload DIR         upload DIR: new version files first (never
+#                              overwritten), then block-reasons.txt,
+#                              blocklist.json, the plugin lists
 #   live.sh images DIR         upload DIR/images/** (logos, developer pictures)
 #                              when they differ from the live copy; these may
 #                              change, so they are never part of the never-overwrite step
@@ -20,13 +19,12 @@ set -euo pipefail
 LIVE=https://plugins.holyarrs.com
 BUCKET=holyarrs-plugins
 LISTS="plugins.json plugins-linux-arm64.json plugins-linux-arm-v7.json"
-SIGNED="$LISTS blocklist.json languages.json"
+SIGNED="$LISTS blocklist.json"
 cmd=${1:?command}; dir=${2:?folder}
 SELF="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
 
 # Prints a JSON object {name: {counter, sha256}} for the signed lists in $1.
-# The plugin lists also get "ids": the plugin ids they list, and languages.json gets "released":
-# its released pack versions. The README follows both.
+# The plugin lists also get "ids": the plugin ids they list. The README follows them.
 summary() {
   python3 - "$1" $SIGNED <<'PY'
 import base64, hashlib, json, os, sys
@@ -43,10 +41,6 @@ for n in sys.argv[2:]:
     out[n] = {"counter": c, "sha256": hashlib.sha256(raw).hexdigest()}
     if n.startswith("plugins"):
         out[n]["ids"] = sorted({str(e.get("id")) for e in body.get("entries") or [] if isinstance(e, dict) and e.get("id")})
-    if n == "languages.json":
-        # Released pack versions (no "-test" style suffix); the README shows Language packs only when one exists.
-        out[n]["released"] = sorted({str(e.get("version")) for e in body.get("entries") or []
-                                     if isinstance(e, dict) and e.get("version") and "-" not in str(e.get("version"))})
 print(json.dumps(out, indent=2, sort_keys=True))
 PY
 }
@@ -60,10 +54,9 @@ seed)
       200) echo "seeded $f" ;;
       404)
         rm -f "$dir/$f"
-        # block-reasons.txt first appears with the first block and
-        # languages.json with the first language packs, so they may be
-        # missing; the other signed lists must always be there.
-        if [ "$f" != block-reasons.txt ] && [ "$f" != languages.json ]; then
+        # block-reasons.txt first appears with the first block, so it may be
+        # missing; the signed lists must always be there.
+        if [ "$f" != block-reasons.txt ]; then
           echo "$f is missing on the live site"; exit 1
         fi
         echo "$f not published yet" ;;
@@ -122,14 +115,8 @@ upload)
   while read -r key; do
     case "$mutable" in *" $key "*) continue ;; esac
     case "$key" in images/*) continue ;; esac
-    # An unreleased app version's language packs may be replaced (REPLACE_UNRELEASED,
-    # checked by languages.py against HolyArrs' release tags); nothing else ever is.
-    nonematch=(--if-none-match '*')
-    if [ -n "${REPLACE_UNRELEASED:-}" ]; then
-      case "$key" in languages/*/"$REPLACE_UNRELEASED".json.bz2) nonematch=() ;; esac
-    fi
     if aws s3api put-object --endpoint-url "$EP" --bucket "$BUCKET" --key "$key" \
-        --body "$key" "${nonematch[@]}" \
+        --body "$key" --if-none-match '*' \
         --cache-control "public, max-age=31536000, immutable" >/dev/null 2>"$err"; then
       echo "uploaded $key"
     elif grep -q 'PreconditionFailed\|(412)' "$err"; then
@@ -140,7 +127,7 @@ upload)
   done < <(find . -type f ! -name '.*' | sed 's|^\./||' | sort)
   bash "$SELF" images .
   # 2. The lists last, so they never name a file that is not there yet.
-  for key in block-reasons.txt blocklist.json languages.json $LISTS; do
+  for key in block-reasons.txt blocklist.json $LISTS; do
     [ -f "$key" ] || continue
     if [ "$key" = block-reasons.txt ]; then ct=text/plain; else ct=application/json; fi
     aws s3 cp --endpoint-url "$EP" --no-progress --cache-control "no-cache" --content-type "$ct" "$key" "s3://$BUCKET/$key"

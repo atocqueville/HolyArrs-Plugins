@@ -60,15 +60,11 @@ with tempfile.TemporaryDirectory() as t:
     assert readme_list.gallery.live_ids(st) == set(), "a record without ids, nothing live"
     st.write_text(json.dumps({"plugins.json": {"counter": 6, "sha256": "x", "ids": ["a"]}}))
     assert readme_list.gallery.live_ids(st) == {"a"}
-    st.write_text(json.dumps({"languages.json": {"counter": 4, "sha256": "x", "released": ["1.3.0", "1.10.0"]}}))
-    assert readme_list.gallery.released_languages(st) == "1.10.0", "newest released version"
-    st.write_text(json.dumps({"languages.json": {"counter": 4, "sha256": "x", "released": []}}))
-    assert readme_list.gallery.released_languages(st) == "", "test packs only, nothing released"
     cat = pathlib.Path(t) / "cat"
     (cat / "active").mkdir(parents=True)
-    (cat / "active" / "language-packs.json").write_text(json.dumps({"name": "Language packs", "languages": [{"code": "ar"}, {"code": "de"}]}))
+    (cat / "active" / "language-packs.json").write_text(json.dumps({"name": "Language packs", "count": 2}))
     base = "<!-- plugins:start -->\n<!-- plugins:end -->\n"
-    assert "Language packs" not in readme_list.render(base, cat / "active", set(), ""), "no released packs, no row"
+    assert "Language packs" not in readme_list.render(base, cat / "active", set(), ""), "not asked for, no row"
     lp = readme_list.render(base, cat / "active", set(), "1.3.0")
     assert "Language Packs" in lp and "<code>1.0.0</code>" in lp and "2 more languages" in lp, lp
     assert "No plugins yet" not in lp

@@ -300,7 +300,7 @@ def main():
             sys.exit("--src needs an entry file")
         for state in ("active", "inactive"):
             for f in sorted((root / "catalog" / state).iterdir()):
-                if f.name in ("README.md", ".gitkeep", "language-packs.json"):  # Language packs: checked by languages.py check
+                if f.name in ("README.md", ".gitkeep", "language-packs.json"):  # the Language Packs tile, not a plugin
                     continue
                 if f.suffix != ".json" or not f.is_file():
                     bad.append(f"{f.relative_to(root).as_posix()}: only <id>.json plugin files go here")

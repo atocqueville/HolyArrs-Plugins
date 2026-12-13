@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       id:
-        description: Plugin id (for example tailscale), or language-packs to sign and upload the language packs (version resign re-signs every list after a key change)
+        description: Plugin id (for example tailscale), or resign (any version) to re-sign the plugin lists after a key change
         required: true
       version:
         description: Version to publish (for example 1.0.0)
@@ -28,9 +28,6 @@ on:
         default: true
       app_ref:
         description: HolyArrs release tag (for example 1.2.1) or a full commit on HolyArrs main, for the signing tool and publish script
-        default: ""
-      replace_unreleased:
-        description: Language packs only. Re-sign every pack of this app version (for example 1.3.0), allowed only while HolyArrs hasn't released it
         default: ""
       live_url:
         description: Live site to compare against. Empty skips that check (only before the site is up)
@@ -46,7 +43,7 @@ concurrency:
 
 jobs:
   build:
-    if: github.ref == 'refs/heads/main' && inputs.id != 'language-packs'
+    if: github.ref == 'refs/heads/main' && inputs.id != 'resign'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # No environment and no secrets: this job runs the author's build.
@@ -406,10 +403,9 @@ jobs:
           git -c user.name=CoderLuii -c user.email=ship@coderluii.dev pull --rebase "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" main
           git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:main
 
-  # Language packs (id: language-packs): languages.py packs and signs on its own;
-  # no author build and no app_ref. The readable files are plugins/language-packs/.
-  language-packs:
-    if: github.ref == 'refs/heads/main' && inputs.id == 'language-packs'
+  # After a key change (id: resign): every plugin list re-signed, entries unchanged.
+  resign:
+    if: github.ref == 'refs/heads/main' && inputs.id == 'resign'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment:
@@ -434,10 +430,8 @@ jobs:
           python-version: "3.12"
       - name: Install the signing library
         run: python3 -m pip install --disable-pip-version-check "cryptography==44.0.2"
-      - name: Check the language files and their index
-        run: |
-          python3 list/.github/scripts/languages.py check
-          python3 list/.github/scripts/languages_test.py
+      - name: Test the re-signing script
+        run: python3 list/.github/scripts/resign_test.py
 
       - name: Write the signing key to a private temp file
         env:
@@ -447,26 +441,12 @@ jobs:
           mkdir -p "$RUNNER_TEMP/sk"
           printf '%s\n' "$PLUGIN_SIGNING_KEY" > "$RUNNER_TEMP/sk/plugin-signing.key"
 
-      - name: Pack, sign and check
-        env:
-          LIVE_URL: ${{ inputs.live_url }}
-          REPLACE: ${{ inputs.replace_unreleased }}
-          VERSION: ${{ inputs.version }}
+      - name: Sign and check
         run: |
           OUT="$RUNNER_TEMP/site"
           bash list/.github/scripts/live.sh seed "$OUT"
           bash list/.github/scripts/live.sh trust "$OUT" list/.github/state/lists.json
-          if [ "$VERSION" = resign ]; then
-            # After a key change (version: resign): every list re-signed with the main key, entries unchanged.
-            python3 list/.github/scripts/languages.py resign --key "$RUNNER_TEMP/sk/plugin-signing.key" --out "$OUT"
-            exit 0
-          fi
-          python3 list/.github/scripts/languages.py sign \
-            --key "$RUNNER_TEMP/sk/plugin-signing.key" \
-            --live-url "$LIVE_URL" \
-            --replace-unreleased "$REPLACE" \
-            --out "$OUT"
-          find "$OUT/languages" -type f | sort
+          python3 list/.github/scripts/resign.py --key "$RUNNER_TEMP/sk/plugin-signing.key" --out "$OUT"
 
       - name: Remove the signing key
         if: always()
@@ -477,7 +457,6 @@ jobs:
       - name: Upload to plugins.holyarrs.com
         if: ${{ !inputs.dry_run }}
         env:
-          REPLACE_UNRELEASED: ${{ inputs.replace_unreleased }}
           AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
@@ -494,7 +473,7 @@ jobs:
         run: |
           bash list/.github/scripts/live.sh record "$RUNNER_TEMP/site" list/.github/state/lists.json
           cd list
-          # The README shows Language packs only once a released version is live, so redraw it from the new record.
+          # Redraw the README from the new record.
           curl -fsS "https://plugins.holyarrs.com/stats.json" -o "$RUNNER_TEMP/stats.json" || echo "{}" > "$RUNNER_TEMP/stats.json"
           python3 .github/scripts/gallery.py --stats "$RUNNER_TEMP/stats.json"
           python3 .github/scripts/readme_list.py

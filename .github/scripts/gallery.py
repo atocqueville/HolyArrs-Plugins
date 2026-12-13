@@ -136,23 +136,14 @@ def live_ids(state=STATE):
         return set()
 
 
-LANGS = "language-packs.json"  # Language packs sit in catalog/active like a plugin, with their own list
-
-
-def released_languages(state=STATE):
-    """The newest released language pack version on the live languages.json, or "" when only test packs are live."""
-    try:
-        vs = json.loads(pathlib.Path(state).read_text(encoding="utf-8")).get("languages.json", {}).get("released") or []
-    except Exception:
-        return ""
-    return max(vs, key=lambda v: [int(x) if x.isdigit() else 0 for x in str(v).split(".")]) if vs else ""
+LANGS = "language-packs.json"  # The Language Packs tile; the packs come from HolyArrs-Languages
 
 
 def language_entry(catalog, ver):
-    """Language packs as a catalog-style entry, from catalog/active/language-packs.json, for a released version."""
+    """Language packs as a catalog-style entry, from catalog/active/language-packs.json, when langs is set."""
     try:
         idx = json.loads((pathlib.Path(catalog) / LANGS).read_text(encoding="utf-8"))
-        n = len(idx.get("languages") or [])
+        n = int(idx.get("count") or 0)
     except Exception:
         return None
     if not ver or not n:
@@ -164,7 +155,7 @@ def language_entry(catalog, ver):
 
 def load(folder, stats, live=None, langs=""):
     """The catalog entries to show. With live (a set of ids), only plugins on the live signed list.
-    With langs (a released language pack version), Language packs is added at the end."""
+    With langs, Language packs is added at the end."""
     out = []
     lang = language_entry(folder, langs)
     for f in sorted(x for x in pathlib.Path(folder).glob("*.json") if x.name != LANGS) + ([None] if lang else []):
@@ -353,7 +344,7 @@ def main(argv=None):
             stats = json.loads(pathlib.Path(o.stats).read_text(encoding="utf-8"))
         except Exception:
             stats = {}
-    plugins = load(o.plugins, stats, live_ids(o.state), released_languages(o.state))
+    plugins = load(o.plugins, stats, live_ids(o.state), True)
     if o.alt:
         print(alt(plugins))
         return

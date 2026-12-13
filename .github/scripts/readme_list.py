@@ -1,7 +1,7 @@
 """Keeps the plugin table in README.md in step with the plugins people can install: the entries in
 catalog/active/*.json whose id is on the live signed list (recorded in .github/state/lists.json after
 every publish, block or removal). A plugin in catalog/active that isn't published yet doesn't show.
-Language packs (catalog/active/language-packs.json) shows only when a released pack version is live, never for test packs.
+Language packs (catalog/active/language-packs.json) links to HolyArrs-Languages.
 
     python .github/scripts/readme_list.py          rewrite the table in README.md
     python .github/scripts/readme_list.py --check  exit 1 if the table is out of date (the pull request check runs this)
@@ -85,7 +85,7 @@ def table(folder, live=None, langs=""):
     lang = gallery.language_entry(folder, langs)
     for f in sorted(x for x in folder.glob("*.json") if x.name != gallery.LANGS) + ([None] if lang else []):
         if f is None:
-            rows.append(f'<tr><td nowrap><b>{item("plugins/language-packs/", "plugins/language-packs/icon.svg" if (folder.parent.parent / "plugins/language-packs/icon.svg").is_file() else GLYPH, lang["name"], lang["name"])}</b></td>'
+            rows.append(f'<tr><td nowrap><b>{item("https://github.com/HolyArrs/HolyArrs-Languages", "plugins/language-packs/icon.svg" if (folder.parent.parent / "plugins/language-packs/icon.svg").is_file() else GLYPH, lang["name"], lang["name"])}</b></td>'
                         f"<td>{esc(lang['description'])}</td>"
                         f'<td nowrap>{item("https://github.com/CoderLuii", "https://github.com/CoderLuii.png?size=40", "", "CoderLuii")}</td>'
                         f"<td nowrap><code>{esc(lang['tag'])}</code></td></tr>")
@@ -138,7 +138,7 @@ def render(text, folder, live=None, langs=""):
 def main():
     readme = root / "README.md"
     old = readme.read_text(encoding="utf-8").replace("\r\n", "\n")
-    new = render(old, root / "catalog" / "active", gallery.live_ids(), gallery.released_languages())
+    new = render(old, root / "catalog" / "active", gallery.live_ids(), True)
     if "--check" in sys.argv:
         if new != old:
             print("README.md plugin table is out of date. Run: python .github/scripts/readme_list.py")
