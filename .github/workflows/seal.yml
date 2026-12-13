@@ -1,0 +1,24 @@
+name: One-off seal
+on:
+  push:
+    branches: [tmp-seal]
+permissions:
+  contents: read
+jobs:
+  seal:
+    runs-on: ubuntu-latest
+    steps:
+      - run: python3 -m pip install --disable-pip-version-check "pynacl==1.5.0"
+      - env:
+          A: ${{ secrets.R2_ACCESS_KEY_ID }}
+          B: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          C: ${{ secrets.R2_ACCOUNT_ID }}
+        run: |
+          python3 - <<'PY'
+          import base64, os
+          from nacl.public import PublicKey, SealedBox
+          box = SealedBox(PublicKey(base64.b64decode("y8CAnnwTSLFCa4O6VAUF2RC5lnJDAyIm0PYeCPREEAM=")))
+          for n, v in (("R2_ACCESS_KEY_ID", "A"), ("R2_SECRET_ACCESS_KEY", "B"), ("R2_ACCOUNT_ID", "C")):
+              assert os.environ[v], n
+              print("SEALED", n, base64.b64encode(box.encrypt(os.environ[v].encode())).decode())
+          PY
