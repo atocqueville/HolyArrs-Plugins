@@ -72,7 +72,13 @@ jobs:
             git init -q "$dir"
             git -C "$dir" fetch -q --depth 1 "$repo" "$commit"
             git -C "$dir" checkout -q FETCH_HEAD
-            python .github/scripts/check.py "$f" --src "$dir"
+            # "path" is the plugin's folder inside its repo, checked as the publish step does:
+            # no links anywhere in the checkout, then only that folder.
+            path=$(jq -r '.path // ""' "$f")
+            bash .github/scripts/artifact.sh links "$dir"
+            src="$dir${path:+/$path}"
+            [ -d "$src" ] || { echo "::error file=$f::path $path is not a folder in the plugin repo"; exit 1; }
+            python .github/scripts/check.py "$f" --src "$src"
           done
 
   plugins-list:
