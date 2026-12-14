@@ -39,6 +39,9 @@ LOGIN_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]{0,38}$")
 EMAIL_RE = re.compile(r"^[^\s@<>\"']{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,24}$")
 VER_RE = re.compile(r"^\d+\.\d+\.\d+$")
 TYPES = ("text", "number", "toggle", "select", "secret")
+# The groups on the app's Plugins page, in its order. Another value only warns: plugins listed before these
+# names existed must keep passing, and the app (1.4.0+) shows them under one of these or Other.
+CATEGORIES = ("Downloads", "Sources", "Library", "Subtitles", "Media servers", "Alerts", "Remote access")
 # Filled in when publishing, never by the author.
 FILLED_ON_PUBLISH = ("sha256", "platforms", "size", "icon")
 
@@ -158,6 +161,11 @@ def check_source(src, entry, bad):
         bad.append(f"{where}: id {m.get('id')!r} is not the entry's {entry.get('id')!r}")
     for k in ("name", "author", "description", "long_description", "whats_new", "category"):
         text(k, m.get(k), LIMITS[k])
+    cat = m.get("category")
+    if cat and isinstance(cat, str) and cat not in CATEGORIES:
+        # !a: the author's text can't break the printout or start a workflow command.
+        tag = "::warning::" if os.environ.get("GITHUB_ACTIONS") == "true" else "warning: "
+        print(f"{tag}{where}: category {cat!a} is not one of {', '.join(CATEGORIES)}")
     for i, st in enumerate(items("how_it_works", m.get("how_it_works"), LIMITS["steps"])):
         text(f"how_it_works step {i + 1}", st, LIMITS["step"])
     for d in items("developers", m.get("developers"), LIMITS["developers"]):

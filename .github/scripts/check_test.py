@@ -1,5 +1,6 @@
 """Tests check.py on one entry file plus a plugin folder. Run: python .github/scripts/check_test.py"""
 import json
+import os
 import pathlib
 import subprocess
 import sys
@@ -8,7 +9,7 @@ import tempfile
 HERE = pathlib.Path(__file__).resolve().parent
 GOOD = {
     "id": "demo-plugin", "name": "Demo", "author": "someone", "description": "Shows a demo.", "version": "1.0.0",
-    "long_description": "A longer demo text.", "how_it_works": ["Install it."], "category": "Demo",
+    "long_description": "A longer demo text.", "how_it_works": ["Install it."], "category": "Library",
     "repo": "https://github.com/someone/demo",
     "licence": "MIT", "support_email": "me@example.com", "min_app_version": "1.2.1", "icon_file": "icon.svg",
     "access": {"hosts": ["api.example.com"], "folders": [], "actions": []},
@@ -17,7 +18,7 @@ GOOD = {
 }
 
 
-def run(meta, extra=None, entry_extra=None):
+def run(meta, extra=None, entry_extra=None, actions=""):
     with tempfile.TemporaryDirectory() as t:
         t = pathlib.Path(t)
         entry = {"id": "demo-plugin", "name": "Demo", "description": "Shows a demo plugin.", "authors": ["someone"],
@@ -32,7 +33,7 @@ def run(meta, extra=None, entry_extra=None):
         if extra:
             extra(t, src)
         r = subprocess.run([sys.executable, str(HERE / "check.py"), str(t / "demo-plugin.json"), "--src", str(src)],
-                           capture_output=True, text=True)
+                           capture_output=True, text=True, env={**os.environ, "GITHUB_ACTIONS": actions})
         return r.returncode, r.stdout
 
 
@@ -68,6 +69,22 @@ code, out = run({**GOOD, "min_app_version": "1.3.0", "access": {"hosts": [], "fo
 assert code == 0, out
 code, out = run(GOOD, entry_extra={"version": "1.0.0"})
 assert code == 1 and "version" in out, out
+# The seven categories pass quietly, and both guides list exactly these. Any other value warns but still passes.
+CATEGORIES = ["Downloads", "Sources", "Library", "Subtitles", "Media servers", "Alerts", "Remote access"]
+for cat in CATEGORIES:
+    code, out = run({**GOOD, "category": cat})
+    assert code == 0 and "warning" not in out, (cat, out)
+for cat in ("Community", "Sync", "Library tools", "Tools", "alerts", "\u901a\u77e5", "x\n::error::y"):
+    code, out = run({**GOOD, "category": cat})
+    assert code == 0 and "warning" in out and f"category {cat!a} is not one of {', '.join(CATEGORIES)}" in out, (cat, out)
+# On GitHub the warning is an annotation, so the author sees it on a passing check.
+code, out = run({**GOOD, "category": "Sync"}, actions="true")
+assert code == 0 and out.startswith("::warning::"), out
+code, out = run({**GOOD, "category": "x" * 25})
+assert code == 1 and "category is 25 characters" in out, out
+for doc in ("making-a-plugin.md", "for-ai-assistants.md"):
+    guide = (HERE.parents[1] / "docs" / doc).read_text(encoding="utf-8")
+    assert f"ne of: {', '.join(CATEGORIES)} |" in guide, doc
 code, out = run({**GOOD, "version": "2.0.0"})
 assert code == 1 and "is not the tag's version" in out, out
 for k in ("version", "description", "long_description", "how_it_works", "category", "repo"):

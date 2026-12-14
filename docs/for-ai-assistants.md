@@ -80,7 +80,7 @@ README.md              # short: what it does, settings, hosts
   "description": "One line that says what it does.",
   "long_description": "A few sentences for the plugin's own page.",
   "how_it_works": ["Install it.", "Set your API key in its settings."],
-  "category": "Tools",
+  "category": "Library",
   "licence": "MIT",
   "repo": "https://github.com/github-login/holyarrs-my-plugin",
   "support_email": "me@example.com",
@@ -107,7 +107,7 @@ Limits (characters unless it says entries). These are the stricter publish limit
 | `whats_new` | optional, up to 300 |
 | `how_it_works` | required, 1 to 8 steps of 160 |
 | `developers` | optional, up to 5 GitHub logins |
-| `category` | required, up to 24 |
+| `category` | required, one of: Downloads, Sources, Library, Subtitles, Media servers, Alerts, Remote access |
 | `licence` | **required**, for example `MIT` or `AGPL-3.0` |
 | `support_email` | **required**; `support_url` optional, https only |
 | `repo` | required, https link to the public repo |
@@ -121,6 +121,8 @@ Limits (characters unless it says entries). These are the stricter publish limit
 | setting `key` | `^[a-z][a-z0-9_]{0,39}$`: starts with a letter, unique |
 | setting `label` / `help` | label required, up to 48 / help up to 160 |
 | setting `type` | `text`, `number`, `toggle`, `select` (1 to 12 `options` of 40), `secret` (no `default`) |
+
+Pick `category` by what the plugin does and write it exactly as listed: chat, notifications and home automation are `Alerts`; checking, fixing or sorting files is `Library`; a player or media server is `Media servers`. Any other plain text up to 24 characters only gets a warning, but the plugin may land under Other.
 
 No text field may contain `<` or `>`.
 

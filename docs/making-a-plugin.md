@@ -86,7 +86,7 @@ func main() {
     "Start it. It checks every hour."
   ],
   "whats_new": "First release.",
-  "category": "Notifications",
+  "category": "Alerts",
   "developers": ["your-github-name"],
   "licence": "MIT",
   "repo": "https://github.com/your-github-name/holyarrs-my-plugin",
@@ -119,7 +119,7 @@ func main() {
 | `long_description` | Yes | Up to 2000 characters |
 | `how_it_works` | Yes | 1 to 8 steps, 160 characters each |
 | `whats_new` | No | Up to 300 characters |
-| `category` | Yes | Up to 24 characters |
+| `category` | Yes | One of: Downloads, Sources, Library, Subtitles, Media servers, Alerts, Remote access |
 | `developers` | No | Up to 5 GitHub user names |
 | `repo` | Yes | https link to your public repo |
 | `support_url` | No | https link |
@@ -127,6 +127,18 @@ func main() {
 | `settings` | No | Up to 100, see below |
 
 All text is plain text. `<` and `>` aren't allowed.
+
+**category**: the group your plugin sits under on the Plugins page. Pick the closest one and write it exactly like this:
+
+| Category | For plugins that |
+|---|---|
+| `Downloads` | download files or connect a download app |
+| `Sources` | add places to search, or help reach them |
+| `Library` | check, fix, sort or add to what people own |
+| `Subtitles` | find, make or fix subtitles |
+| `Media servers` | connect a media server or player |
+| `Alerts` | send news out: chat, notifications, home automation |
+| `Remote access` | let people reach HolyArrs from outside |
 
 **access**
 
@@ -268,6 +280,7 @@ To pull your own plugin, open an issue or a pull request that moves its file to 
 | `name is 41 characters; the most is 40` | Shorten that field. The same message covers every length limit |
 | `has < or >; plain text only` | Remove HTML or angle brackets from the text |
 | `remove 'sha256'; we fill it in when publishing` | Drop `sha256`, `platforms`, `size` and `icon` from `holyarrs-plugin.json` |
+| `warning: … category '…' is not one of` | Only a warning, it doesn't fail the check. Use one of the [seven categories](#holyarrs-pluginjson-in-full) |
 | `access is required` | Add `"access": {"hosts": [], "folders": [], "actions": []}` |
 | `unknown permission` | Use a name from `.github/scopes.json` |
 | `access.actions needs min_app_version 1.3.0` | Set `min_app_version` to `1.3.0` |
