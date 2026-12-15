@@ -4,7 +4,7 @@
     "sha256": "8fc19f7a4ba6d52993d9ef379227e7d3ba412c60d0a8aae65e9a825aec1b0204"
   },
   "plugins-linux-arm-v7.json": {
-    "counter": 30,
+    "counter": 31,
     "ids": [
       "archive",
       "discord",
@@ -15,14 +15,15 @@
       "language-checker",
       "music-checks",
       "navidrome",
+      "postarr",
       "slskd",
       "tailscale",
       "whisper-subtitles"
     ],
-    "sha256": "e54a35d718f7ac2935d05a75dc8ac841b305d5bbca4c1ecdc9cec672ec92703c"
+    "sha256": "6879a6afd73184b0baf3eeaa867e56f8ee06847f248605fa800c4cd83aa8ece7"
   },
   "plugins-linux-arm64.json": {
-    "counter": 30,
+    "counter": 31,
     "ids": [
       "archive",
       "discord",
@@ -33,14 +34,15 @@
       "language-checker",
       "music-checks",
       "navidrome",
+      "postarr",
       "slskd",
       "tailscale",
       "whisper-subtitles"
     ],
-    "sha256": "38662a646dc585d71927468c79eee12a7bb746f3b842d063a27b05d841b697c0"
+    "sha256": "39d905e17a558b891d75fed436d8ad1e1219c73d3b2ddda93b9021ab033cf181"
   },
   "plugins.json": {
-    "counter": 30,
+    "counter": 31,
     "ids": [
       "archive",
       "discord",
@@ -51,10 +53,11 @@
       "language-checker",
       "music-checks",
       "navidrome",
+      "postarr",
       "slskd",
       "tailscale",
       "whisper-subtitles"
     ],
-    "sha256": "e7736e02d3ad2af9ff25713ef0996deee56bc9ff27f1db55fce2fc2db4f71337"
+    "sha256": "a36fae24215bb33c44074edc97c55c6c1f9fb391ac6ca1c3e8da928297c17f28"
   }
 }
